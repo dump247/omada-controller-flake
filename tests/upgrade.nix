@@ -96,6 +96,15 @@ pkgs.testers.runNixOSTest {
         machine.succeed(
             "journalctl -u omada-controller.service | grep -q 'refusing to start MongoDB'"
         )
+        # The recovery path keeps the 3.x and 4.x minor releases a pre-4.4
+        # database has to run.
+        machine.succeed(
+            "journalctl -u omada-controller.service | grep -qF '3.6, 4.0, 4.2, 4.4,'"
+        )
+        if ${if lib.versionOlder "3.0" newPackage.mongodbMin then "True" else "False"}:
+            machine.succeed(
+                "journalctl -u omada-controller.service | grep -q 'under an older Omada package'"
+            )
         # ... and it was the only thing in the way.
         machine.succeed(f"cp /tmp/mongo-version {mongo_marker}")
         machine.succeed("systemctl start omada-controller.service")

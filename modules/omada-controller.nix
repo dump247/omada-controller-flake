@@ -95,8 +95,18 @@ let
          { [ "$now_major" -ne "$last_major" ] && [ "$now_minor" -ne 0 ]; }; then
         echo "omada-controller: refusing to start MongoDB ${pkg.mongodb.version} over a database last run by $last_mongo." >&2
         echo "  MongoDB upgrades one release at a time and never downgrades in place." >&2
-        echo "  Step through the intervening releases with services.omada-controller.package," >&2
-        echo "  e.g. .override { mongodbPackage = pkgs.mongodb-7_0; }, or restore a backup." >&2
+        if older_than "$now_mongo" "$last_mongo"; then
+          echo "  Go back to MongoDB $last_mongo with services.omada-controller.package" >&2
+          echo "  (.override { mongodbPackage = ...; }), or restore a backup taken on ${pkg.mongodb.version}." >&2
+        else
+          echo "  Run every release after $last_mongo in MongoDB's upgrade order (3.0, 3.2, 3.4, 3.6, 4.0, 4.2, 4.4," >&2
+          echo "  then each major at x.0) with services.omada-controller.package" >&2
+          echo "  (.override { mongodbPackage = ...; }), or restore a .cfg export on an empty stateDir." >&2
+          if older_than "$last_mongo" ${escapeShellArg pkg.mongodbMin}; then
+            echo "  Omada ${pkg.version} needs MongoDB ${pkg.mongodbMin} or later, so run the releases before ${pkg.mongodbMin}" >&2
+            echo "  under an older Omada package." >&2
+          fi
+        fi
         exit 1
       fi
     fi
@@ -247,13 +257,28 @@ in
         # checks only the minimum.
         assertion =
           lib.versionAtLeast pkg.mongodb.version pkg.mongodbMin && lib.versionOlder pkg.mongodb.version "9";
+        # No single engine is a safe suggestion: the start guard refuses
+        # any engine more than one major from the database's, or older than it.
         message = ''
           services.omada-controller: MongoDB ${pkg.mongodb.version} is outside what the
           controller supports — TP-Link documents MongoDB ${pkg.mongodbSupported} for this release.
-          Choose an engine it can run:
-            services.omada-controller.package =
-              pkgs.omada-controller.override { mongodbPackage = pkgs.mongodb-7_0; };
-        '';
+        ''
+        + (
+          if lib.versionOlder pkg.mongodb.version "9" then
+            ''
+              Pick an engine of at least ${pkg.mongodbMin} with services.omada-controller.package
+              (.override { mongodbPackage = ...; }). An existing database has to run every release
+              after the one in stateDir, in MongoDB's upgrade order (3.0, 3.2, 3.4, 3.6, 4.0, 4.2,
+              4.4, then each major at x.0). Run the releases before ${pkg.mongodbMin} under an older
+              Omada package. Or start on an empty stateDir and restore a .cfg export there.
+            ''
+          else
+            ''
+              MongoDB doesn't step back in place, so keep the 8.x engine the database last ran
+              (an 8.x mongodb-ce from an older nixpkgs, via
+              services.omada-controller.package's .override { mongodbPackage = ...; }).
+            ''
+        );
       }
     ];
 
