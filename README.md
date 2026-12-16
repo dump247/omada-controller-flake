@@ -77,6 +77,14 @@ evaluate with MongoDB 9 or newer or below the release's minimum, and won't start
 a `mongod` that would skip a release or step back over a database a later one
 wrote — see [Downgrades](#downgrades).
 
+**The default MongoDB is newer than TP-Link documents.** `mongodb-ce` is an 8.x
+minor past 8.0 (8.2 at this flake's pinned nixpkgs), and the module accepts any
+8.x. nixpkgs has no 8.0 package to default to, and a database an 8.x minor has
+run can't step back to 8.0 in place, so capping at 8.0 would strand existing
+hosts. The VM tests run on the default engine. To stay inside the documented
+range, install with `mongodb-7_0` as in the AVX note above; a database 8.x has
+already run can't move to it.
+
 ## Choosing a version
 
 By default you get the newest version this flake packages. To hold to a

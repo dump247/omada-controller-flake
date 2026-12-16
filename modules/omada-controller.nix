@@ -240,7 +240,11 @@ in
       {
         # mongodb-ce follows MongoDB's releases, so `nix flake update` alone can
         # move the engine under an existing database. TP-Link documents 3.0-8.0
-        # (4.0-8.0 from 6.4).
+        # (4.0-8.0 from 6.4). The ceiling is the major, not 8.0: nixpkgs has
+        # no 8.0 package, the default mongodb-ce is already a later 8.x, and
+        # a database that 8.x has run can't go back to 8.0 in place. The
+        # vendor's scripts don't refuse a newer engine either: install.sh
+        # checks only the minimum.
         assertion =
           lib.versionAtLeast pkg.mongodb.version pkg.mongodbMin && lib.versionOlder pkg.mongodb.version "9";
         message = ''
