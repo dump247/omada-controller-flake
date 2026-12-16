@@ -45,6 +45,7 @@ let
   # Java 21 and MongoDB 4.0-8.0; earlier releases document Java 17 and 3.0-8.0.
   isV64 = lib.versionAtLeast source.version "6.4";
   jdk = if isV64 then jdk21_headless else jdk17_headless;
+  mongodbMin = if isV64 then "4.0" else "3.0";
 in
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "omada-controller";
@@ -89,8 +90,10 @@ stdenvNoCC.mkDerivation (finalAttrs: {
       ;
     inherit jdk;
     mongodb = mongodbPackage;
-    # The MongoDB range the release's readme.txt documents.
-    mongodbSupported = if isV64 then "4.0-8.0" else "3.0-8.0";
+    # The MongoDB range the release's readme.txt documents; the module asserts
+    # the engine is at least mongodbMin and older than 9.
+    inherit mongodbMin;
+    mongodbSupported = "${mongodbMin}-8.0";
     # jsvc's wrapper closes over the JRE it is built with, so the default one would
     # add a second JDK to the closure.
     jsvc = jsvc.override {

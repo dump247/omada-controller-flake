@@ -241,9 +241,10 @@ in
         # mongodb-ce follows MongoDB's releases, so `nix flake update` alone can
         # move the engine under an existing database. TP-Link documents 3.0-8.0
         # (4.0-8.0 from 6.4).
-        assertion = lib.versionOlder pkg.mongodb.version "9";
+        assertion =
+          lib.versionAtLeast pkg.mongodb.version pkg.mongodbMin && lib.versionOlder pkg.mongodb.version "9";
         message = ''
-          services.omada-controller: MongoDB ${pkg.mongodb.version} is past what the
+          services.omada-controller: MongoDB ${pkg.mongodb.version} is outside what the
           controller supports — TP-Link documents MongoDB ${pkg.mongodbSupported} for this release.
           Choose an engine it can run:
             services.omada-controller.package =

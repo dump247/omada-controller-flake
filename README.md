@@ -73,9 +73,9 @@ too, override the matching attribute (`pkgs.omada-controller_6_2.override`).
 **MongoDB moves on its own.** `mongodb-ce` follows MongoDB's releases, so a
 `nix flake update` alone can change the engine under an existing database.
 TP-Link documents MongoDB 4.0-8.0 for 6.4 (3.0-8.0 before), so the module won't
-evaluate with MongoDB 9 or newer, and won't start a `mongod` that would skip a
-release or step back over a database a later one wrote — see
-[Downgrades](#downgrades).
+evaluate with MongoDB 9 or newer or below the release's minimum, and won't start
+a `mongod` that would skip a release or step back over a database a later one
+wrote — see [Downgrades](#downgrades).
 
 ## Choosing a version
 
@@ -123,8 +123,8 @@ The flake does **not** touch your firewall; open what you need yourself
 | Port | Proto | Purpose |
 | --- | --- | --- |
 | 8088 | TCP | Management HTTP |
-| 8043 | TCP | Management HTTPS (web UI), and firmware download for APs and gateways |
-| 8044 | TCP | Firmware download for Easy Managed switches (6.3 and newer) |
+| 8043 | TCP | Management HTTPS (web UI), and firmware download for APs and gateways before 6.4 |
+| 8044 | TCP | Firmware download: Easy Managed switches on 6.3, all devices from 6.4 |
 | 8843 | TCP | Guest portal HTTPS |
 | 29811 | TCP | Manager v1, before 6.4[^v1] |
 | 29812 | TCP | Adopt v1, before 6.4[^v1] |
