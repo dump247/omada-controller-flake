@@ -52,8 +52,12 @@ pkgs.testers.runNixOSTest {
         'for f in /var/log/omada-controller/*.log; do echo "### $f"; tail -n 120 "$f"; done 2>&1 || true'
     )[1])
 
-    # The unit is active only once the controller answers, so this has no retry.
-    machine.succeed("curl -fs -I http://localhost:8088/actuator/linux/check -o /dev/null")
+    # The unit is active once the controller answers, but 503 counts as an answer
+    # (control.sh treats it as started) and 6.4 still returns it for a few
+    # seconds before 200.
+    machine.wait_until_succeeds(
+        "curl -fs -I http://localhost:8088/actuator/linux/check -o /dev/null", timeout=120
+    )
     machine.wait_until_succeeds("curl -fsk https://localhost:8043 -o /dev/null", timeout=60)
 
     # Every TCP port the README's firewall section lists.
