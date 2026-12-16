@@ -172,6 +172,22 @@ cert is self-signed, so have the proxy skip backend cert verification.
 Route only the admin UI through the proxy; adopted APs/switches should reach
 the controller directly at its LAN address.
 
+## Logs
+
+Logs go to `/var/log/omada-controller`, outside the backup target. The module
+does not rotate or prune anything in it. The directory holds three kinds of
+file:
+
+- **`server.log`** — the controller's own log. The controller rolls it at 20 MB
+  and deletes the oldest archives past 500 MB.
+- **`startup.log`** — the controller's console output. Nothing rotates it, and
+  it grows on every start. To cap it, rotate it with `services.logrotate` and
+  `copytruncate`. The running controller keeps the file open, so it has to be
+  truncated in place.
+- **`java_heapdump.hprof`** — written on an out-of-memory error, usually about
+  the size of the heap. The JVM does not overwrite it, so there is at most one.
+  A later out-of-memory error writes no dump until you delete it.
+
 ## Backups
 
 Everything the controller persists lives under `stateDir`
@@ -281,6 +297,13 @@ foreground instead. Nothing reaches the system `PATH`: the package installs
 everything under `$out/share/omada-controller` and ships **nothing** in
 `$out/bin`. The controller starts its own `mongod` (found under
 `OMADA_HOME/bin` or on `PATH`); there is no separate mongod service.
+
+From 6.4, `control.sh` also starts `bin/log_clean.sh`, and the package does not
+run it. `log_clean.sh` truncates `startup.log` past 10 MB. It deletes heap dumps
+and the `server.log` archives only when the disk is under 10% free and the log
+directory is over 1 GB. [Logs](#logs) describes the retention that remains.
+`server.log` rolls by the vendor's `log4j2.properties`. `jsvc` opens
+`startup.log` in append mode, which is why `copytruncate` is safe on it.
 
 The subtle part is where `OMADA_HOME` lives, and it drives the backup design:
 
