@@ -126,9 +126,9 @@ The flake does **not** touch your firewall; open what you need yourself
 | 8043 | TCP | Management HTTPS (web UI), and firmware download for APs and gateways |
 | 8044 | TCP | Firmware download for Easy Managed switches (6.3 and newer) |
 | 8843 | TCP | Guest portal HTTPS |
-| 29811 | TCP | Manager v1 |
-| 29812 | TCP | Adopt v1 |
-| 29813 | TCP | Upgrade v1 |
+| 29811 | TCP | Manager v1, before 6.4[^v1] |
+| 29812 | TCP | Adopt v1, before 6.4[^v1] |
+| 29813 | TCP | Upgrade v1, before 6.4[^v1] |
 | 29814 | TCP | Manager v2 |
 | 29815 | TCP | Transfer v2 |
 | 29816 | TCP | RTTY (remote access) |
@@ -141,6 +141,9 @@ The flake does **not** touch your firewall; open what you need yourself
     controller adopts one on the same L2 segment. An OLT adopted across layer 3
     via an inform URL uses 29810 instead unless the URL sets `dPort`. If you
     have no OLTs, skip this port.
+
+[^v1]: 6.4 no longer listens on 29811-29813. It uses only the v2 device
+    ports, so these three don't need to be open for it.
 
 These are the **defaults**; the management/portal ports can be changed in the UI
 (Settings → Controller); if you do, adjust your firewall to match.
@@ -343,6 +346,10 @@ The exception is a release that changes what the vendor runs it with. Diff its
 against the previous release's. The JDK and the options that differ between
 releases are chosen by version in
 [`pkgs/omada-controller.nix`](pkgs/omada-controller.nix).
+
+A release's `omada.properties` can list device ports the controller no longer
+binds. 6.4's still lists the v1 ports 29811-29813. Take the ports the
+controller announces in `server.log` at startup as the ones it uses.
 
 The flake sees only files that git tracks. Run `git add` on a new file before
 `just test` or `nix flake check`. Until then, both test the previous newest

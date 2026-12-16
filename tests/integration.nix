@@ -12,6 +12,27 @@
 # Heavy: pulls the vendor tarball and the MongoDB closure, and Omada's first
 # boot (Mongo init + schema setup) takes a few minutes — hence the large VM and
 # long timeouts.
+let
+  # Every TCP port the README's firewall section lists. 6.4 no longer opens the
+  # v1 manager/adopt/upgrade ports.
+  tcpPorts = [
+    8043
+    8044
+    8088
+    8843
+  ]
+  ++ pkgs.lib.optionals (pkgs.lib.versionOlder package.version "6.4") [
+    29811
+    29812
+    29813
+  ]
+  ++ [
+    29814
+    29815
+    29816
+    29817
+  ];
+in
 pkgs.testers.runNixOSTest {
   # `checks` covers the newest version, but the package is an argument, so name
   # the test after it — pointing this at an older version gives a distinct test.
@@ -60,8 +81,7 @@ pkgs.testers.runNixOSTest {
     )
     machine.wait_until_succeeds("curl -fsk https://localhost:8043 -o /dev/null", timeout=60)
 
-    # Every TCP port the README's firewall section lists.
-    for port in (8043, 8044, 8088, 8843, 29811, 29812, 29813, 29814, 29815, 29816, 29817):
+    for port in (${pkgs.lib.concatMapStringsSep ", " toString tcpPorts}):
         machine.wait_for_open_port(port, timeout=60)
 
     # mongod should be running as a child of the controller, owned by omada.
