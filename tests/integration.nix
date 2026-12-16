@@ -75,9 +75,11 @@ pkgs.testers.runNixOSTest {
 
     # The unit is active once the controller answers, but 503 counts as an answer
     # (control.sh treats it as started) and 6.4 still returns it for a few
-    # seconds before 200.
+    # seconds before 200. Exactly 200: curl -f would also take a redirect.
     machine.wait_until_succeeds(
-        "curl -fs -I http://localhost:8088/actuator/linux/check -o /dev/null", timeout=120
+        "curl -s -I -o /dev/null -w '%{http_code}' http://localhost:8088/actuator/linux/check"
+        " | grep -qx 200",
+        timeout=120,
     )
     machine.wait_until_succeeds("curl -fsk https://localhost:8043 -o /dev/null", timeout=60)
 

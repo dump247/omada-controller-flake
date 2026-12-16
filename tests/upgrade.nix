@@ -7,6 +7,9 @@
   ...
 }:
 
+let
+  firmwarePort = p: toString (if lib.versionAtLeast p.version "6.4" then 8044 else 8043);
+in
 # Boots the previous release, switches the running system to the newest, and
 # asserts the controller returns on the state it migrated — then that the guards
 # refuse to run backwards. The integration test always starts from an empty state
@@ -55,11 +58,25 @@ pkgs.testers.runNixOSTest {
             "curl -fsk https://localhost:8043 -o /dev/null", timeout=600
         )
 
+    # The port devices download firmware from: 8043 before 6.4, 8044 from it.
+    # Read from the controller's startup log, the value it actually binds:
+    # properties keeps an upgraded host's old upgrade.https.port=8043 even once
+    # 6.4 serves firmware on 8044. server.log spans both releases, so the last
+    # line is the running one's.
+    def assert_firmware_port(port):
+        machine.wait_until_succeeds(
+            "grep 'ShiroFilterConfiguration init port' /var/log/omada-controller/server.log"
+            f" | tail -n1 | grep -qE 'upgradeHttpsPort={port}[,}}]'",
+            timeout=60,
+        )
+        machine.wait_for_open_port(port, timeout=60)
+
     with subtest(f"the previous release ({old}) comes up on an empty state dir"):
         machine.start()
         machine.wait_for_unit("omada-controller.service")
         wait_for_ui()
         machine.succeed(f"grep -qx {old} {state}/.omada-version")
+        assert_firmware_port(${firmwarePort oldPackage})
 
     with subtest(f"upgrading to {new} keeps the same state dir"):
         machine.succeed(
@@ -70,6 +87,7 @@ pkgs.testers.runNixOSTest {
         wait_for_ui()
         # The database is the one the old release created, not a fresh one.
         machine.succeed("pgrep -u omada mongod")
+        assert_firmware_port(${firmwarePort newPackage})
 
     with subtest("properties gains the keys the new release added"):
         # ExecStartPre seeds properties only when absent, so after an upgrade the
