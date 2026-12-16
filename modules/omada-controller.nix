@@ -195,8 +195,9 @@ in
           '');
       defaultText = lib.literalMD "the newest release matching `version`";
       description = ''
-        The Omada controller package. Uses MongoDB 8 (`mongodb-ce`) and
-        `jdk17_headless` by default. The vendor build and `mongodb-ce` are
+        The Omada controller package. Uses MongoDB 8 (`mongodb-ce`) by default,
+        and `jdk21_headless` from 6.4 on (`jdk17_headless` before), the Java
+        each release documents. The vendor build and `mongodb-ce` are
         unfree, so your host needs `nixpkgs.config.allowUnfree = true` (or an
         allow-list predicate).
 
@@ -238,11 +239,12 @@ in
       }
       {
         # mongodb-ce follows MongoDB's releases, so `nix flake update` alone can
-        # move the engine under an existing database. TP-Link documents 3.0-8.0.
+        # move the engine under an existing database. TP-Link documents 3.0-8.0
+        # (4.0-8.0 from 6.4).
         assertion = lib.versionOlder pkg.mongodb.version "9";
         message = ''
           services.omada-controller: MongoDB ${pkg.mongodb.version} is past what the
-          controller supports — TP-Link documents MongoDB 3.0-8.0 for this release.
+          controller supports — TP-Link documents MongoDB ${pkg.mongodbSupported} for this release.
           Choose an engine it can run:
             services.omada-controller.package =
               pkgs.omada-controller.override { mongodbPackage = pkgs.mongodb-7_0; };

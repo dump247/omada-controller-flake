@@ -43,8 +43,8 @@ The web UI is then on `https://<host>:8043` (first launch runs a setup wizard).
   `static.tp-link.com` and run natively (no container). The versions it can
   install are listed in [`pkgs/sources/`](pkgs/sources) — see [Choosing a
   version](#choosing-a-version).
-- **OpenJDK 17** — the version TP-Link documents (the release `readme.txt` says
-  it "supports Java 17"; the installer requires Java ≥ 17).
+- **OpenJDK 21 for 6.4 and later, OpenJDK 17 before** — the Java version
+  TP-Link documents for each release. The package selects it by release.
 - **MongoDB 8** (`mongodb-ce`) — the controller launches and manages its own
   `mongod`; there is no separate MongoDB service to configure.
 
@@ -72,7 +72,7 @@ too, override the matching attribute (`pkgs.omada-controller_6_2.override`).
 
 **MongoDB moves on its own.** `mongodb-ce` follows MongoDB's releases, so a
 `nix flake update` alone can change the engine under an existing database.
-TP-Link documents MongoDB 3.0-8.0 for this release, so the module won't
+TP-Link documents MongoDB 4.0-8.0 for 6.4 (3.0-8.0 before), so the module won't
 evaluate with MongoDB 9 or newer, and won't start a `mongod` that would skip a
 release or step back over a database a later one wrote — see
 [Downgrades](#downgrades).
@@ -337,6 +337,12 @@ Adding the file is the whole job:
 attributes from whatever the directory holds. Deleting a file retires that
 version — any prefix attribute it was the newest match for falls back to the
 next one down, or disappears if it was the only match.
+
+The exception is a release that changes what the vendor runs it with. Diff its
+`readme.txt` (Java and MongoDB versions) and `bin/control.sh` (`JAVA_OPTS`)
+against the previous release's. The JDK and the options that differ between
+releases are chosen by version in
+[`pkgs/omada-controller.nix`](pkgs/omada-controller.nix).
 
 The flake sees only files that git tracks. Run `git add` on a new file before
 `just test` or `nix flake check`. Until then, both test the previous newest

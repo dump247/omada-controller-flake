@@ -3,6 +3,7 @@
   stdenvNoCC,
   fetchzip,
   jdk17_headless,
+  jdk21_headless,
   mongodb-ce,
   jsvc,
   # MongoDB engine the controller launches. Defaults to Mongo 8 (matches
@@ -39,6 +40,11 @@ let
   stateDir = "/var/lib/${dirName}";
   logDir = "/var/log/${dirName}";
   cacheDir = "/var/cache/${dirName}";
+
+  # 6.4 is built for Java 21 (class-file major 65) and its readme documents
+  # Java 21 and MongoDB 4.0-8.0; earlier releases document Java 17 and 3.0-8.0.
+  isV64 = lib.versionAtLeast source.version "6.4";
+  jdk = if isV64 then jdk21_headless else jdk17_headless;
 in
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "omada-controller";
@@ -81,18 +87,24 @@ stdenvNoCC.mkDerivation (finalAttrs: {
       logDir
       cacheDir
       ;
-    jdk = jdk17_headless;
+    inherit jdk;
     mongodb = mongodbPackage;
+    # The MongoDB range the release's readme.txt documents.
+    mongodbSupported = if isV64 then "4.0-8.0" else "3.0-8.0";
     # jsvc's wrapper closes over the JRE it is built with, so the default one would
     # add a second JDK to the closure.
     jsvc = jsvc.override {
-      jdk = jdk17_headless;
-      jre = jdk17_headless;
+      inherit jdk;
+      jre = jdk;
     };
     mainClass = "com.tplink.smb.omada.starter.OmadaLinuxMain";
     # JAVA_OPTS as set by the vendor's control.sh (minus paths the module fills).
     javaOpts = [
       "-server"
+    ]
+    # Added by 6.4's control.sh.
+    ++ lib.optional isV64 "-XX:-UseBASE64Intrinsics"
+    ++ [
       "-XX:MaxHeapFreeRatio=60"
       "-XX:MinHeapFreeRatio=30"
       "-XX:+HeapDumpOnOutOfMemoryError"
