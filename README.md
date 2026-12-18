@@ -125,8 +125,7 @@ the module.
 
 The flake does **not** touch your firewall; open what you need yourself
 (`networking.firewall`). These are TP-Link's [port list for Controller
-5.0.15+][ports], plus the firmware download ports from the release's
-`omada.properties`:
+5.0.15+][ports], plus the firmware download ports each release uses:
 
 | Port | Proto | Purpose |
 | --- | --- | --- |
@@ -165,8 +164,8 @@ uses absolute asset paths, and injects a per-instance controller ID into its
 URLs, so assets, redirects, and WebSockets all escape the prefix.
 
 Proxy to the controller's **HTTPS port (8043)**, not the HTTP port: 8088
-redirects to HTTPS unconditionally (a Jetty connector-level redirect that
-ignores `X-Forwarded-Proto`), so proxying to it just loops. The controller's own
+redirects to HTTPS unconditionally, even when `X-Forwarded-Proto` is `https`,
+so proxying to it just loops. The controller's own
 cert is self-signed, so have the proxy skip backend cert verification.
 
 Route only the admin UI through the proxy; adopted APs/switches should reach
@@ -373,8 +372,9 @@ version — any prefix attribute it was the newest match for falls back to the
 next one down, or disappears if it was the only match.
 
 The exception is a release that changes what the vendor runs it with. Diff its
-`readme.txt` (Java and MongoDB versions) and `bin/control.sh` (`JAVA_OPTS`)
-against the previous release's. The JDK and the options that differ between
+`readme.txt` (Java and MongoDB versions), `bin/control.sh` (`JAVA_OPTS`) and
+`properties/omada.properties` (device and firmware download ports) against the
+previous release's. The JDK and the options that differ between
 releases are chosen by version in
 [`pkgs/omada-controller.nix`](pkgs/omada-controller.nix).
 
